@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hedge Fund Optimization Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+        .metric-label {
+            color: #666;
+            margin-top: 5px;
+        }
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .chart-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .anomalies-table {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .anomaly-item {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 4px solid #ddd;
+        }
+        .anomaly-high {
+            border-left-color: #e74c3c;
+            background-color: #fdf2f2;
+        }
+        .anomaly-medium {
+            border-left-color: #f39c12;
+            background-color: #fef9e7;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>🚀 Real-Time Optimization Dashboard</h1>
+            <p>Hedge Fund Software Suite - Production Monitoring</p>
+        </div>
+        
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-value" id="currentCycle">0</div>
+                <div class="metric-label">Current Cycle</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="currentNav">$0</div>
+                <div class="metric-label">Current NAV</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="currentPnl">$0</div>
+                <div class="metric-label">Current P&L</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="currentTrades">0</div>
+                <div class="metric-label">Trades This Cycle</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="currentHealth">0</div>
+                <div class="metric-label">Health Score</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        
+        <div class="charts-container">
+            <div class="chart-card">
+                <div class="chart-title">📈 NAV Over Time</div>
+                <canvas id="navChart" width="400" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">💰 P&L Over Time</div>
+                <canvas id="pnlChart" width="400" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">📊 Trade Count</div>
+                <canvas id="tradesChart" width="400" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">⚠️ Anomalies Detected</div>
+                <canvas id="anomaliesChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+        
+        <div class="anomalies-table">
+            <h3>🔮 Predicted Anomalies</h3>
+            <div id="anomaliesList">
+                <!-- Anomalies will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cycleData = [{"cycle": 1, "nav": 15882277.192964543, "pnl": 0.0, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 2, "nav": 14876075.225359404, "pnl": -1006201.967605138, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 3, "nav": 15375983.468324345, "pnl": -506293.7246401969, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 4, "nav": 15511488.589277936, "pnl": -370788.6036866053, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 5, "nav": 15793312.993706884, "pnl": -88964.19925765786, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 6, "nav": 16119572.700120311, "pnl": 237295.50715577014, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 7, "nav": 16501080.900482874, "pnl": 618803.7075183329, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 8, "nav": 16456117.288181202, "pnl": 573840.09521666, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 9, "nav": 17324074.81981633, "pnl": 1441797.6268517869, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 10, "nav": 18234726.167746197, "pnl": 2352448.974781657, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 11, "nav": 17988142.12024694, "pnl": 2105864.927282397, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 12, "nav": 18890848.777948815, "pnl": 3008571.5849842723, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 13, "nav": 18780803.895836744, "pnl": 2898526.7028722023, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 14, "nav": 18864975.94809017, "pnl": 2982698.755125627, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 15, "nav": 18498973.0123421, "pnl": 2616695.8193775574, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 16, "nav": 19819944.690840617, "pnl": 3937667.497876075, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 17, "nav": 20195626.840289824, "pnl": 4313349.64732528, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 18, "nav": 19642111.952358633, "pnl": 3759834.7593940906, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 19, "nav": 20151421.360910777, "pnl": 4269144.167946233, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 20, "nav": 19929667.935427703, "pnl": 4047390.742463163, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 21, "nav": 18874147.195811607, "pnl": 2991870.0028470634, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 22, "nav": 19319092.723652508, "pnl": 3436815.530687966, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 23, "nav": 18584609.084036924, "pnl": 2702331.8910723813, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 24, "nav": 17710671.89454181, "pnl": 1828394.7015772678, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 25, "nav": 16327704.224522466, "pnl": 445427.0315579244, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 26, "nav": 16872825.737326734, "pnl": 990548.5443621934, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 27, "nav": 15909723.559637012, "pnl": 27446.36667247111, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 28, "nav": 14821632.443519287, "pnl": -1060644.7494452544, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 29, "nav": 15147377.44756698, "pnl": -734899.7453975608, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 30, "nav": 15576764.09740487, "pnl": -305513.09555967274, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 31, "nav": 14811780.532934232, "pnl": -1070496.6600303093, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 32, "nav": 15897292.443236986, "pnl": 15015.250272444926, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 33, "nav": 15385337.645824898, "pnl": -496939.54713964317, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 34, "nav": 14667908.896992851, "pnl": -1214368.2959716904, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 35, "nav": 14285708.746959185, "pnl": -1596568.4460053574, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 36, "nav": 13489843.48327812, "pnl": -2392433.7096864223, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 37, "nav": 13291977.184799733, "pnl": -2590300.0081648086, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 38, "nav": 14109062.342724252, "pnl": -1773214.8502402885, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 39, "nav": 14295609.349800795, "pnl": -1586667.843163746, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 40, "nav": 14968366.77535915, "pnl": -913910.4176053918, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 41, "nav": 15096192.158595935, "pnl": -786085.0343686081, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 42, "nav": 13925728.116100283, "pnl": -1956549.0768642589, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 43, "nav": 13680689.35655478, "pnl": -2201587.8364097616, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 44, "nav": 13272243.42977868, "pnl": -2610033.763185862, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 45, "nav": 12550754.075419005, "pnl": -3331523.1175455367, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 46, "nav": 12218318.348411795, "pnl": -3663958.844552746, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 47, "nav": 12501476.468265705, "pnl": -3380800.724698837, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 48, "nav": 12276382.77139361, "pnl": -3605894.4215709325, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 49, "nav": 11689728.932090625, "pnl": -4192548.260873916, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 50, "nav": 11360809.80759292, "pnl": -4521467.385371623, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 51, "nav": 11486069.550779497, "pnl": -4396207.642185045, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 52, "nav": 12122323.945075989, "pnl": -3759953.247888553, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 53, "nav": 11924640.634164538, "pnl": -3957636.558800003, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 54, "nav": 10833425.233615732, "pnl": -5048851.959348809, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 55, "nav": 11550067.333256584, "pnl": -4332209.859707959, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 56, "nav": 11734285.236335436, "pnl": -4147991.9566291063, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 57, "nav": 11600251.864117261, "pnl": -4282025.328847282, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 58, "nav": 12273408.718420392, "pnl": -3608868.474544149, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 59, "nav": 12130336.015627887, "pnl": -3751941.1773366556, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 60, "nav": 11794320.984115716, "pnl": -4087956.2088488257, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 61, "nav": 11292120.13856358, "pnl": -4590157.05440096, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 62, "nav": 11432493.010988595, "pnl": -4449784.181975947, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 63, "nav": 11574618.284771852, "pnl": -4307658.9081926895, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 64, "nav": 11581048.761144226, "pnl": -4301228.431820314, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 65, "nav": 12081858.5056052, "pnl": -3800418.687359341, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 66, "nav": 12029440.305085441, "pnl": -3852836.8878790997, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 67, "nav": 11591052.005774032, "pnl": -4291225.187190509, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 68, "nav": 11609153.947682096, "pnl": -4273123.245282445, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 69, "nav": 12418372.278097369, "pnl": -3463904.9148671725, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 70, "nav": 12455399.699892744, "pnl": -3426877.4930717982, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 71, "nav": 13000278.473505048, "pnl": -2881998.7194594936, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 72, "nav": 13562992.492624657, "pnl": -2319284.700339885, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 73, "nav": 14491671.056631388, "pnl": -1390606.1363331538, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 74, "nav": 14999985.791807447, "pnl": -882291.4011570953, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 75, "nav": 14358835.124765316, "pnl": -1523442.068199225, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 76, "nav": 14340910.61877441, "pnl": -1541366.5741901314, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 77, "nav": 13674409.184139384, "pnl": -2207868.0088251587, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 78, "nav": 13689022.004559655, "pnl": -2193255.1884048874, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 79, "nav": 12883515.154404407, "pnl": -2998762.038560134, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 80, "nav": 13245344.673869006, "pnl": -2636932.5190955363, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 81, "nav": 13689067.602127437, "pnl": -2193209.590837106, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 82, "nav": 14606682.966927113, "pnl": -1275594.2260374287, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 83, "nav": 15018634.390608769, "pnl": -863642.8023557721, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 84, "nav": 14613082.648902526, "pnl": -1269194.5440620151, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 85, "nav": 13329354.784553213, "pnl": -2552922.4084113287, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 86, "nav": 12718669.401157113, "pnl": -3163607.791807428, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 87, "nav": 13423007.115768684, "pnl": -2459270.077195858, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 88, "nav": 13128205.941657383, "pnl": -2754071.2513071583, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 89, "nav": 12682583.309633907, "pnl": -3199693.8833306343, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 90, "nav": 13439312.96829221, "pnl": -2442964.224672332, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 91, "nav": 13054672.086968098, "pnl": -2827605.105996445, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 92, "nav": 12643617.038607875, "pnl": -3238660.154356667, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 93, "nav": 12205571.396302018, "pnl": -3676705.7966625234, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 94, "nav": 12767119.338403735, "pnl": -3115157.8545608055, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 95, "nav": 13120790.445570834, "pnl": -2761486.7473937077, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 96, "nav": 13148430.614983987, "pnl": -2733846.5779805547, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 97, "nav": 13049456.59759077, "pnl": -2832820.5953737716, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 98, "nav": 12712707.207018364, "pnl": -3169569.985946177, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 99, "nav": 13014671.262260042, "pnl": -2867605.9307044996, "trades": 0, "anomalies": 0, "health": 80}, {"cycle": 100, "nav": 12664132.363579605, "pnl": -3218144.8293849365, "trades": 0, "anomalies": 0, "health": 80}];
+        const predictions = [];
+        const totalCycles = 100;
+        
+        let currentCycle = 0;
+        let charts = {};
+        
+        // Initialize charts
+        function initCharts() {
+            // NAV Chart
+            charts.nav = new Chart(document.getElementById('navChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'NAV',
+                        data: [],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: false
+                        }
+                    }
+                }
+            });
+            
+            // P&L Chart
+            charts.pnl = new Chart(document.getElementById('pnlChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'P&L',
+                        data: [],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // Trades Chart
+            charts.trades = new Chart(document.getElementById('tradesChart'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Trades',
+                        data: [],
+                        backgroundColor: '#2ecc71',
+                        borderColor: '#27ae60'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // Anomalies Chart
+            charts.anomalies = new Chart(document.getElementById('anomaliesChart'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Anomalies',
+                        data: [],
+                        backgroundColor: '#f39c12',
+                        borderColor: '#e67e22'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update charts with new data
+        function updateCharts() {
+            if (currentCycle >= totalCycles) {
+                currentCycle = 0; // Restart
+            }
+            
+            const data = cycleData[currentCycle];
+            
+            // Update metric cards
+            document.getElementById('currentCycle').textContent = data.cycle;
+            document.getElementById('currentNav').textContent = '$' + data.nav.toLocaleString();
+            document.getElementById('currentPnl').textContent = '$' + data.pnl.toLocaleString();
+            document.getElementById('currentTrades').textContent = data.trades;
+            document.getElementById('currentHealth').textContent = data.health;
+            
+            // Update progress bar
+            const progress = (data.cycle / totalCycles) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            
+            // Update charts
+            const cycleLabel = 'Cycle ' + data.cycle;
+            
+            charts.nav.data.labels.push(cycleLabel);
+            charts.nav.data.datasets[0].data.push(data.nav);
+            if (charts.nav.data.labels.length > 20) {
+                charts.nav.data.labels.shift();
+                charts.nav.data.datasets[0].data.shift();
+            }
+            charts.nav.update('none');
+            
+            charts.pnl.data.labels.push(cycleLabel);
+            charts.pnl.data.datasets[0].data.push(data.pnl);
+            if (charts.pnl.data.labels.length > 20) {
+                charts.pnl.data.labels.shift();
+                charts.pnl.data.datasets[0].data.shift();
+            }
+            charts.pnl.update('none');
+            
+            charts.trades.data.labels.push(cycleLabel);
+            charts.trades.data.datasets[0].data.push(data.trades);
+            if (charts.trades.data.labels.length > 20) {
+                charts.trades.data.labels.shift();
+                charts.trades.data.datasets[0].data.shift();
+            }
+            charts.trades.update('none');
+            
+            charts.anomalies.data.labels.push(cycleLabel);
+            charts.anomalies.data.datasets[0].data.push(data.anomalies);
+            if (charts.anomalies.data.labels.length > 20) {
+                charts.anomalies.data.labels.shift();
+                charts.anomalies.data.datasets[0].data.shift();
+            }
+            charts.anomalies.update('none');
+            
+            currentCycle++;
+        }
+        
+        // Update anomalies list
+        function updateAnomalies() {
+            const container = document.getElementById('anomaliesList');
+            container.innerHTML = '';
+            
+            predictions.forEach(anomaly => {
+                const div = document.createElement('div');
+                div.className = `anomaly-item anomaly-${anomaly.severity}`;
+                div.innerHTML = `
+                    <strong>${anomaly.issue}</strong><br>
+                    <small>Severity: ${anomaly.severity} | Probability: ${(anomaly.probability * 100).toFixed(1)}%</small>
+                `;
+                container.appendChild(div);
+            });
+        }
+        
+        // Initialize everything
+        initCharts();
+        updateAnomalies();
+        
+        // Start animation
+        setInterval(updateCharts, 5000); // Update every 5 seconds
+        
+        // Initial update
+        updateCharts();
+    </script>
+</body>
+</html>
